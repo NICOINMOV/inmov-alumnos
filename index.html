@@ -41,6 +41,9 @@ nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:re
 nav button{min-height:54px;background:none;border:0;color:#A3A3A3;font:500 12px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:#FF5118;font-weight:700}
+.refresh{width:44px;height:44px;border-radius:22px;border:1px solid #333;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+.refresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spin svg{animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 .install{border:1px solid #FF5118;border-radius:18px;padding:14px 18px;margin-top:14px;font-size:14px;color:#D4D4D4}
 .center{text-align:center;padding-top:30vh}
 a{color:#FF5118}
@@ -50,9 +53,9 @@ a{color:#FF5118}
 <main id="app"><div class="center"><img src="icon-192.png" alt="INMOV" width="120" height="120" style="border-radius:24px"><p class="muted">Cargando…</p></div></main>
 <nav id="nav" hidden>
 <button data-v="inicio" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Inicio</button>
-<button data-v="ejercicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Ejercicios</button>
+<button data-v="ejercicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5V7.5a3.5 3.5 0 0 1 7 0v2"/><path d="M6.8 10.2C5.6 11.4 5 13 5 14.8 5 18 7.5 21 12 21s7-3 7-6.2c0-1.8-.6-3.4-1.8-4.6-.6-.6-1.3-.7-2.1-.7H8.9c-.8 0-1.5.1-2.1.7Z"/></svg>Ejercicios</button>
 <button data-v="asistencia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Asistencia</button>
-<button data-v="pagos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Pagos</button>
+<button data-v="pagos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19"/><path d="M16.5 6.5c-.8-1.3-2.5-2-4.5-2-2.8 0-4.5 1.4-4.5 3.4 0 4.6 9.5 2.3 9.5 7.2 0 2.1-1.9 3.5-5 3.5-2.3 0-4.2-.9-5-2.4"/></svg>Pagos</button>
 </nav>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbw1s8MEoN5xrJBhD8Jd8whuZzdaWz3unTK1Wz2dsnrUR4iYzPw2yvH9bG-Cb1nOZqUlqw/exec';
@@ -82,10 +85,10 @@ const LOGO = '<svg viewBox="130 345 860 420" role="img" aria-label="INMOV" style
 
 function render() {
   const a = $('#app');
-  if (vista === 'inicio') a.innerHTML = inicio();
-  if (vista === 'ejercicios') a.innerHTML = ejercicios();
-  if (vista === 'asistencia') a.innerHTML = asistencia();
-  if (vista === 'pagos') a.innerHTML = pagos();
+  const top = '<div class="top">' + LOGO + '<button id="refresh" class="refresh" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div>';
+  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? ejercicios() : vista === 'asistencia' ? asistencia() : pagos();
+  a.innerHTML = top + cuerpo;
+  $('#refresh').onclick = () => cargar(true);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
   document.querySelectorAll('.chip').forEach(c => c.onclick = () => { diaSel = Number(c.dataset.i); render(); });
   const u = $('#verUltima'); if (u) u.onclick = () => { vista = 'ejercicios'; diaSel = 0; render(); scrollTo(0, 0); };
@@ -93,7 +96,7 @@ function render() {
 
 function inicio() {
   const p = D.plan;
-  let h = '<div class="top">' + LOGO + '<div class="muted" style="font-size:13px">Entrenamiento Personalizado</div></div>';
+  let h = '';
   h += '<h1>Hola, ' + esc(D.nombre) + '</h1>';
   if (p && p.total) {
     const pct = Math.min(100, Math.round(p.usadas / p.total * 100));
@@ -157,14 +160,16 @@ function error(msg) {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { vista = b.dataset.v; render(); scrollTo(0, 0); });
 
-async function cargar() {
+async function cargar(fresco) {
+  const rb = $('#refresh'); if (rb) rb.classList.add('spin');
   if (!T) return error('Abre tu app desde tu llavero INMOV o desde el enlace que te envió Nicolás.');
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumno', t: T }) });
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumno', t: T, f: !!fresco }) });
     const j = await r.json();
+    if (!j.ok && D) { if (rb) rb.classList.remove('spin'); return; }
     if (!j.ok) return error(/Enlace/.test(j.error) ? 'Este enlace ya no funciona. Pídele uno nuevo a Nicolás.' : 'No se pudo cargar. Intenta de nuevo en un rato.');
     D = j.data; $('#nav').hidden = false; render();
-  } catch (e) { error('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
+  } catch (e) { if (D) { const x = $('#refresh'); if (x) x.classList.remove('spin'); } else error('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
 }
 cargar();
 </script>
