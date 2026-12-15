@@ -143,6 +143,8 @@ function asistencia() {
 function pagos() {
   const P = D.pagos || [], p = D.plan, u = D.pagoPlan || P.find(x => !x.abono && !x.espera) || P[0], e = P.find(x => x.espera);
   let h = '<h1>Tus pagos</h1>';
+  h += '<div class="card row" style="align-items:center;gap:14px"><img src="thor.png" alt="Thor" width="88" height="88" style="border-radius:20px;flex-shrink:0">' +
+    '<div><div class="cap" style="color:#FF5118">Thor dice</div><div style="font-size:15px;line-height:1.4;margin-top:4px">' + esc(thorDice()) + '</div></div></div>';
   if (u) h += '<div class="card"><div class="row"><span class="cap">Plan actual</span></div><div style="font-size:18px;font-weight:600;margin:10px 0 12px">' + esc(u.plan) + '</div>' +
     '<div class="grid2" style="font-size:14px"><div><div class="muted">Pagaste</div><div style="font-weight:600;margin-top:2px">' + esc(u.monto) + '</div></div>' +
     '<div><div class="muted">Fecha</div><div style="font-weight:600;margin-top:2px">' + esc(u.fecha) + '</div></div>' +
@@ -152,6 +154,20 @@ function pagos() {
   h += '<div class="cap" style="margin:20px 0 4px">Historial</div>';
   h += P.map(x => '<div class="li"><div><div style="font-size:15px">' + esc(x.fecha) + '</div><div class="muted" style="font-size:13px;margin-top:2px">' + esc(x.plan) + (x.abono ? ' · abono' : '') + (x.espera ? ' · próximo plan' : '') + '</div></div><span style="font-size:15px;font-weight:600">' + esc(x.monto) + '</span></div>').join('');
   return h;
+}
+
+/* Mensajes de Thor (aprobados por Nicolás, 2026-12-15) */
+function thorDice() {
+  const t = D.thor || {}, p = D.plan || {}, n = t.diasSinPago || 0;
+  if (t.falta) return 'Faltan ' + t.falta + ' para completar tu plan. Thor dice que no es por la plata, es por el principio.';
+  if (t.terminado) {
+    if (n >= 8) return n + ' días. Thor dejó de esperarte en la puerta.';
+    if (n >= 4) return n + ' días sin renovar. Thor ya no mueve la cola cuando te ve llegar.';
+    return n <= 1 ? 'Tu plan terminó hace ' + (n === 1 ? '1 día' : 'poco') + '. Thor está seguro de que fue un olvido.' : 'Tu plan terminó hace ' + n + ' días. Thor está seguro de que fue un olvido.';
+  }
+  if (t.enEspera) return 'Pagaste tu próximo plan antes de tiempo. Thor está impresionado, y Thor nunca está impresionado.';
+  if (p.restantes === 1) return 'Te queda 1 sesión. Thor no dice nada. Solo te mira.';
+  return 'Thor revisó tus pagos y no encontró nada que ladrar. Por ahora.';
 }
 
 function error(msg) {
