@@ -95,7 +95,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 let D = null, vista = 'inicio', diaSel = 0, exSel = null, ptSel = null;
 /* Semana y notas de Nicolás */
 let modo = 'semana', semSel = null, abierto = -1, alu = null, lista = null, K = '';
-try { K = localStorage.getItem('mi_inmov_k') || ''; } catch (e) {}
+try { K = localStorage.getItem('mi_inmov_k') || localStorage.getItem('inmov_k') || ''; /* la de la app INMOV, si está en este navegador */ } catch (e) {}
 const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const LOGO = '<svg viewBox="130 345 860 420" role="img" aria-label="INMOV" style="height:30px;display:block"><g fill="#fff"><path d="M139 460H195V650H139Z"/><path d="M216 460H267L326 556L325 460H382V575L338 650H330L272 553V650H216Z"/><path d="M802 460H859L891 578L922 460H980L920 650H862Z"/><path fill-rule="evenodd" d="M617 555a95 100 0 1 0 190 0a95 100 0 1 0 -190 0ZM674 555a38 51 0 1 0 76 0a38 51 0 1 0 -76 0Z"/></g><g fill="#FF5118"><path d="M288 756L499 398V492L606 352V490L461 662V582Z"/><path d="M571 580L606 539V662Z"/></g></svg>';
