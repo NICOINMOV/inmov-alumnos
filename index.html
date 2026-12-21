@@ -216,7 +216,8 @@ function alumnos() {
   if (lista.err) { lista = null; return T1 + '<p class="muted">No se pudo cargar. Toca Alumnos para intentar de nuevo.</p>'; }
   const fila = x => '<button class="li irs" data-a="' + x.id + '"><span style="font-size:16px;font-weight:600">' + esc(x.n) + '<span class="muted" style="display:block;font-size:13px;font-weight:400;margin-top:2px">' + esc(x.horario) + '</span></span><span style="color:#FF5118;font-size:14px;font-weight:600">' + esc(x.hoy) + '</span></button>';
   const h = lista.filter(x => x.hoy), o = lista.filter(x => !x.hoy);
-  return T1 + (h.length ? '<div class="card"><div class="cap">Hoy</div>' + h.map(fila).join('') + '</div>' : '') + (o.length ? '<div class="card"><div class="cap">' + (h.length ? 'Los demás' : 'Todos') + '</div>' + o.map(fila).join('') + '</div>' : '');
+  return T1 + (h.length ? '<div class="card"><div class="cap">Hoy</div>' + h.map(fila).join('') + '</div>' : '') + (o.length ? '<div class="card"><div class="cap">' + (h.length ? 'Los demás' : 'Todos') + '</div>' + o.map(fila).join('') + '</div>' : '') +
+    (instalada ? '' : '<div class="card"><div style="font-size:14px;line-height:1.4">¿La app instalada te pide la clave? Cópiala aquí y pégala allá. Es solo tuya.</div><button id="copiaK" class="gua" type="button">Copiar clave</button></div>');
 }
 function abrirAlumno(id) {
   const mio = alu = Object.assign({}, lista.find(x => x.id === id), { sem: null, err: '' }); semSel = null; abierto = -1; render(); scrollTo(0, 0);
@@ -239,6 +240,8 @@ function enlazarSemana() {
   cada('[data-a]', b => abrirAlumno(b.dataset.a));
   cada('.cabe', b => { const i = Number(b.dataset.e); abierto = abierto === i ? -1 : i; render(); });
   cada('#aLista', () => { alu = null; abierto = -1; render(); });
+  const ck = $('#copiaK');
+  if (ck) ck.onclick = () => navigator.clipboard.writeText(K).then(() => { ck.textContent = 'Copiada ✓'; }, () => { ck.textContent = 'No se pudo copiar'; });
   const fc = $('#fClave');
   if (fc) fc.onsubmit = async ev => {
     ev.preventDefault(); const m = $('#mClave'); K = fc.k.value.trim(); if (!K) return; m.textContent = 'Revisando…';
