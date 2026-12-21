@@ -37,7 +37,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:70
 .tag{font-size:12px;font-weight:700;color:#000;background:#FF5118;border-radius:6px;padding:2px 7px}
 .li{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid #1F1F1F}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0A0A0A;border-top:1px solid #262626;padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#0A0A0A;border-top:1px solid #262626;padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
 nav button{min-height:54px;background:none;border:0;color:#A3A3A3;font:500 12px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:#FF5118;font-weight:700}
@@ -47,6 +47,12 @@ nav button.on{color:#FF5118;font-weight:700}
 .install{border:1px solid #FF5118;border-radius:18px;padding:14px 18px;margin-top:14px;font-size:14px;color:#D4D4D4}
 .center{text-align:center;padding-top:30vh}
 a{color:#FF5118}
+.segs{display:flex;gap:4px;margin:14px 0 10px}.segs i{flex:1;height:10px;border-radius:5px;background:#2A2A2A}.segs i.h{background:#FF5118}.segs i.a{background:#FF5118;opacity:.55}
+.exb{display:flex;width:100%;border:0;color:#fff;font:inherit;text-align:left}
+.back{background:none;border:0;color:#D4D4D4;font:500 15px Inter,sans-serif;padding:10px 0;min-height:44px}
+.graf{display:block;width:100%;height:auto;margin-top:12px;touch-action:manipulation}.graf text{font-family:Inter,sans-serif;font-size:12px;fill:#A3A3A3}
+.graf .val{fill:#fff;font-weight:700;font-size:13px}.graf .hit{cursor:pointer}
+nav [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -54,6 +60,7 @@ a{color:#FF5118}
 <nav id="nav" hidden>
 <button data-v="inicio" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Inicio</button>
 <button data-v="ejercicios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5V7.5a3.5 3.5 0 0 1 7 0v2"/><path d="M6.8 10.2C5.6 11.4 5 13 5 14.8 5 18 7.5 21 12 21s7-3 7-6.2c0-1.8-.6-3.4-1.8-4.6-.6-.6-1.3-.7-2.1-.7H8.9c-.8 0-1.5.1-2.1.7Z"/></svg>Ejercicios</button>
+<button data-v="salud" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.500 2.500c0 6.200-8.500 11.100-8.500 11.100Z"/></svg>Salud</button>
 <button data-v="asistencia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Asistencia</button>
 <button data-v="pagos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19"/><path d="M16.5 6.5c-.8-1.3-2.5-2-4.5-2-2.8 0-4.5 1.4-4.5 3.4 0 4.6 9.5 2.3 9.5 7.2 0 2.1-1.9 3.5-5 3.5-2.3 0-4.2-.9-5-2.4"/></svg>Pagos</button>
 </nav>
@@ -78,7 +85,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let D = null, vista = 'inicio', diaSel = 0;
+let D = null, vista = 'inicio', diaSel = 0, exSel = null, ptSel = null;
 const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const LOGO = '<svg viewBox="130 345 860 420" role="img" aria-label="INMOV" style="height:30px;display:block"><g fill="#fff"><path d="M139 460H195V650H139Z"/><path d="M216 460H267L326 556L325 460H382V575L338 650H330L272 553V650H216Z"/><path d="M802 460H859L891 578L922 460H980L920 650H862Z"/><path fill-rule="evenodd" d="M617 555a95 100 0 1 0 190 0a95 100 0 1 0 -190 0ZM674 555a38 51 0 1 0 76 0a38 51 0 1 0 -76 0Z"/></g><g fill="#FF5118"><path d="M288 756L499 398V492L606 352V490L461 662V582Z"/><path d="M571 580L606 539V662Z"/></g></svg>';
@@ -86,11 +93,16 @@ const LOGO = '<svg viewBox="130 345 860 420" role="img" aria-label="INMOV" style
 function render() {
   const a = $('#app');
   const top = '<div class="top">' + LOGO + '<button id="refresh" class="refresh" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div>';
-  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? ejercicios() : vista === 'asistencia' ? asistencia() : pagos();
+  $('nav [data-v=salud]').hidden = !D.salud;
+  if (vista === 'salud' && !D.salud) vista = 'inicio';
+  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : ejercicios()) : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
   a.innerHTML = top + cuerpo;
   $('#refresh').onclick = () => cargar(true);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
   document.querySelectorAll('.chip').forEach(c => c.onclick = () => { diaSel = Number(c.dataset.i); render(); });
+  document.querySelectorAll('.exb').forEach(b => b.onclick = () => { exSel = b.dataset.n; ptSel = null; render(); scrollTo(0, 0); });
+  const bk = $('#volver'); if (bk) bk.onclick = () => { exSel = null; ptSel = null; render(); scrollTo(0, 0); };
+  document.querySelectorAll('.hit').forEach(c => c.onclick = () => { ptSel = Number(c.dataset.i); render(); });
   const u = $('#verUltima'); if (u) u.onclick = () => { vista = 'ejercicios'; diaSel = 0; render(); scrollTo(0, 0); };
 }
 
@@ -108,6 +120,10 @@ function inicio() {
     if (p.restantes <= 1 && espera) h += '<div class="alert">Tu próximo plan ya está pagado. Parte cuando termines el actual.</div>';
     else if (p.restantes <= 1) h += '<div class="alert">' + (p.restantes === 1 ? 'Te queda 1 sesión de tu plan. Recuerda renovarlo para seguir entrenando.' : 'Terminaste tu plan. Recuerda renovarlo para seguir entrenando.') + '</div>';
   }
+  if (D.meso) { const m = D.meso;
+    h += '<div class="card"><div class="cap">Tu meso</div><div style="font-size:20px;font-weight:700;margin-top:8px">Semana ' + m.semana + ' de ' + m.semanas + '</div><div class="segs">' +
+      Array.from({ length: m.semanas }, (_, i) => '<i class="' + (i + 1 < m.semana ? 'h' : i + 1 === m.semana ? 'a' : '') + '"></i>').join('') +
+      '</div><div class="row muted" style="font-size:14px"><span>' + esc(m.nombre) + '</span><span>' + m.hechas + (m.hechas === 1 ? ' sesión hecha' : ' sesiones hechas') + '</span></div></div>'; }
   if (D.horario) h += '<div class="card"><div class="cap">Tu horario</div><div style="font-size:17px;font-weight:600;margin-top:6px">' + esc(D.horario) + '</div></div>';
   if (D.ultima) h += '<button id="verUltima" class="card" style="display:block;width:100%;text-align:left;border:0;color:#fff;font:inherit"><div class="cap">Última sesión</div>' +
     '<div style="font-size:17px;font-weight:600;margin-top:6px">' + esc(D.ultima.fecha) + '</div><div style="font-size:15px;color:#FF5118;margin-top:6px">Ver los ' + D.ultima.n + ' ejercicios →</div></button>';
@@ -124,10 +140,49 @@ function ejercicios() {
   h += '<div class="chips">' + S.map((s, i) => '<button class="chip' + (i === diaSel ? ' on' : '') + '" data-i="' + i + '">' + esc(s.corta) + '</button>').join('') + '</div>';
   const s = S[diaSel];
   h += '<div class="row" style="margin:10px 0 2px"><span style="font-size:17px;font-weight:600">' + esc(s.fecha) + '</span><span class="muted" style="font-size:13px">' + s.ejercicios.length + ' ejercicios</span></div>';
-  h += s.ejercicios.map(e => '<div class="ex row"><div style="min-width:0"><div style="font-size:15px;font-weight:600">' + esc(e.nombre) + '</div><div class="muted" style="font-size:13px;margin-top:3px">' + esc(e.series) +
-    '</div></div><div style="text-align:right;flex-shrink:0"><div style="font-size:15px;font-weight:700">' + esc(e.mejor) + '</div>' + (e.subio ? '<span class="tag">Subiste</span>' : '') + '</div></div>').join('');
+  h += s.ejercicios.map(e => { const pr = !!(D.progreso || {})[e.nombre], tg = pr ? 'button' : 'div'; return '<' + tg + ' class="ex row' + (pr ? ' exb" data-n="' + esc(e.nombre) : '') + '"><div style="min-width:0"><div style="font-size:15px;font-weight:600">' + esc(e.nombre) + '</div><div class="muted" style="font-size:13px;margin-top:3px">' + esc(e.series) +
+    '</div></div><div style="text-align:right;flex-shrink:0"><div style="font-size:15px;font-weight:700">' + esc(e.mejor) + '</div>' + (e.subio ? '<span class="tag">Subiste</span>' : '') + (pr ? '<div style="font-size:12px;color:#A3A3A3;margin-top:3px">Ver progreso →</div>' : '') + '</div></' + tg + '>'; }).join('');
   h += '<p class="muted" style="font-size:12px;margin-top:16px">Se muestra tu mejor serie de cada ejercicio.</p>';
   return h;
+}
+
+const nk = x => String(x).replace('.', ',');
+/* Línea simple: una serie, punto elegido con su valor, eje recesivo */
+function grafico(P, sel) {
+  const W = 340, H = 180, x0 = 34, x1 = W - 22, y0 = 26, y1 = H - 28, v = P.map(p => p.kg);
+  let lo = Math.min(...v), hi = Math.max(...v); const paso = hi - lo <= 4 ? 1 : hi - lo <= 12 ? 5 : 10;
+  lo = Math.floor(lo / paso) * paso; hi = Math.ceil(hi / paso) * paso; if (hi === lo) { lo -= paso; hi += paso; }
+  const X = i => P.length < 2 ? (x0 + x1) / 2 : x0 + 8 + (x1 - x0 - 8) * i / (P.length - 1), Y = k => y1 - (y1 - y0) * (k - lo) / (hi - lo);
+  let g = '<div class="row" style="margin-top:10px"><span style="font-size:15px;font-weight:700">' + nk(P[sel].kg) + ' kg' + (P[sel].r ? ' × ' + P[sel].r : '') + '</span><span class="muted" style="font-size:13px">' + esc(P[sel].f) + '</span></div><svg class="graf" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Peso por fecha, de ' + nk(v[0]) + ' a ' + nk(v[v.length - 1]) + ' kg">';
+  [lo, (lo + hi) / 2, hi].forEach(k => g += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(k) + '" y2="' + Y(k) + '" stroke="#2A2A2A"/><text x="' + (x0 - 6) + '" y="' + (Y(k) + 4) + '" text-anchor="end">' + nk(k) + '</text>');
+  g += '<polyline fill="none" stroke="#FF5118" stroke-width="2" stroke-linejoin="round" points="' + P.map((p, i) => X(i) + ',' + Y(p.kg)).join(' ') + '"/>';
+  P.forEach((p, i) => { const s = i === sel;
+    g += '<circle cx="' + X(i) + '" cy="' + Y(p.kg) + '" r="' + (s ? 7 : 4.500) + '" fill="' + (s ? '#fff' : '#FF5118') + '" stroke="' + (s ? '#FF5118' : '#141414') + '" stroke-width="' + (s ? 3 : 2) + '"/>';
+    if (i === 0 || i === P.length - 1 || s) { if (!(s && (i === 1 || i === P.length - 2) && P.length > 5)) g += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === P.length - 1 ? 'end' : i ? 'middle' : 'start') + '">' + esc(p.f) + '</text>'; }
+    const an = (x1 - x0) / P.length; g += '<rect class="hit" data-i="' + i + '" x="' + (X(i) - an / 2) + '" y="0" width="' + an + '" height="' + H + '" fill="transparent"/>'; });
+  return g + '</svg>';
+}
+
+const caja = (t, v, d) => '<div class="card" style="margin:0"><div class="muted" style="font-size:13px">' + t + '</div><div style="font-size:20px;font-weight:700;margin-top:6px">' + esc(v) + '</div><div class="muted" style="font-size:13px;margin-top:2px">' + esc(d) + '</div></div>';
+
+function progreso() {
+  const P = (D.progreso || {})[exSel] || []; let h = '<button id="volver" class="back">← Tus ejercicios</button><h1 style="font-size:24px">' + esc(exSel) + '</h1>';
+  if (P.length < 2) return h + '<p class="muted">Vas a ver tu progreso cuando lo hayas hecho al menos dos veces en este meso.</p>';
+  let mejor = 0; P.forEach((p, i) => { if (p.kg > P[mejor].kg || (p.kg === P[mejor].kg && p.r > P[mejor].r)) mejor = i; });
+  const sel = ptSel == null ? P.length - 1 : ptSel, dif = Math.round((P[P.length - 1].kg - P[0].kg) * 10) / 10;
+  h += '<div class="grid2" style="margin-top:14px"><div class="card" style="margin:0"><div class="muted" style="font-size:13px">Tu mejor marca</div><div style="font-size:20px;font-weight:700;margin-top:6px">' + nk(P[mejor].kg) + ' kg × ' + P[mejor].r + '</div><div class="muted" style="font-size:13px;margin-top:2px">' + esc(P[mejor].f) + '</div></div>' +
+    '' + (dif > 0 && dif <= P[0].kg / 2 ? caja('En este meso', '+' + nk(dif) + ' kg', 'desde el ' + P[0].f) : caja('Última vez', nk(P[P.length - 1].kg) + ' kg × ' + P[P.length - 1].r, P[P.length - 1].f)) + '</div>';
+  h += '<div class="card"><div class="cap">Mejor serie de cada sesión</div>' + grafico(P, sel) + (P.length > 1 ? '<div class="muted" style="font-size:12px;margin-top:4px">Toca un punto para ver esa fecha.</div>' : '') + '</div><div class="cap" style="margin:20px 0 4px">Todas las sesiones</div>';
+  return h + P.map((p, i) => '<div class="li"><span style="font-size:15px">' + esc(p.f) + '</span><span style="font-size:15px;font-weight:600">' + (i === mejor ? '<span class="tag" style="margin-right:8px">Mejor marca</span>' : '') + nk(p.kg) + ' kg × ' + p.r + '</span></div>').reverse().join('');
+}
+
+function salud() {
+  const S = D.salud, P = S.pesos, u = P[P.length - 1], sel = ptSel == null ? P.length - 1 : ptSel;
+  return '<h1>Tu salud</h1><div class="grid2" style="margin-top:14px"><div class="card" style="margin:0"><div class="muted" style="font-size:13px">Peso</div><div style="font-size:24px;font-weight:700;margin-top:6px">' + nk(u.kg) + ' kg</div><div class="muted" style="font-size:13px;margin-top:2px">' + esc(u.f) + '</div></div>' +
+    '<div class="card" style="margin:0"><div class="muted" style="font-size:13px">Estatura</div><div style="font-size:24px;font-weight:700;margin-top:6px">' + (S.estatura ? esc(S.estatura) + ' m' : '—') + '</div></div></div>' +
+    (P.length < 2 ? '' : '<div class="card"><div class="cap">Tu peso en el tiempo</div>' + grafico(P, sel) + (P.length > 1 ? '<div class="muted" style="font-size:12px;margin-top:4px">Toca un punto para ver esa fecha.</div>' : '') + '</div>') + '<div class="cap" style="margin:20px 0 4px">Mediciones</div>' +
+    P.map(p => '<div class="li"><span style="font-size:15px">' + esc(p.f) + '</span><span style="font-size:15px;font-weight:600">' + nk(p.kg) + ' kg</span></div>').reverse().join('') +
+    '<p class="muted" style="font-size:12px;margin-top:16px">Las mediciones las registra Nicolás.</p>';
 }
 
 function asistencia() {
@@ -174,7 +229,7 @@ function error(msg) {
   $('#app').innerHTML = '<div class="center"><div style="display:flex;justify-content:center">' + LOGO + '</div><p class="muted" style="padding:0 20px">' + esc(msg) + '</p></div>';
 }
 
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { vista = b.dataset.v; render(); scrollTo(0, 0); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { vista = b.dataset.v; exSel = null; ptSel = null; render(); scrollTo(0, 0); });
 
 async function cargar(fresco) {
   const rb = $('#refresh'); if (rb) rb.classList.add('spin');
