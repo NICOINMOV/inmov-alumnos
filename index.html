@@ -53,6 +53,10 @@ a{color:#FF5118}
 .graf{display:block;width:100%;height:auto;margin-top:12px;touch-action:manipulation}.graf text{font-family:Inter,sans-serif;font-size:12px;fill:#A3A3A3}
 .graf .val{fill:#fff;font-weight:700;font-size:13px}.graf .hit{cursor:pointer}
 nav [hidden]{display:none}
+.irs{width:100%;background:none;border:0;border-bottom:1px solid #1F1F1F;color:#fff;font:inherit;text-align:left;min-height:48px;gap:12px}.irs:last-child{border-bottom:0}
+.seg2{display:flex;gap:4px;background:#141414;border-radius:14px;padding:4px;margin-top:14px}.seg2 button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;color:#A3A3A3;font:600 14px Inter,sans-serif}.seg2 .on{background:#2A2A2A;color:#fff}
+.cabe{width:100%;background:none;border:0;padding:0;color:#fff;font:inherit;text-align:left;min-height:44px}
+.ser{display:flex;align-items:center;gap:8px;margin-top:8px}.ser>span{width:12px}.ser i{font-style:normal;font-size:13px;color:#A3A3A3}.ser input{flex:1;min-width:0;width:0;height:48px;padding:0 10px;border-radius:12px;border:1px solid #333;background:#000;color:#fff;font:600 18px Inter,sans-serif}.ser input:focus{outline:2px solid #FF5118;border-color:#FF5118}.mini{width:48px;height:48px;flex-shrink:0;border:1px solid #333;border-radius:12px;background:#1F1F1F;color:#fff;font:600 15px Inter,sans-serif}
 .cam{font-size:13px;color:#A3A3A3}.cam input{display:block;width:100%;margin-top:6px;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #333;background:#000;color:#fff;font:600 18px Inter,sans-serif}.cam input:focus{outline:2px solid #FF5118;border-color:#FF5118}
 .gua{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:14px;background:#FF5118;color:#000;font:700 16px Inter,sans-serif}.gua:disabled{opacity:.6}
 </style>
@@ -65,6 +69,7 @@ nav [hidden]{display:none}
 <button data-v="salud" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.500 2.500c0 6.200-8.500 11.100-8.500 11.100Z"/></svg>Salud</button>
 <button data-v="asistencia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Asistencia</button>
 <button data-v="pagos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19"/><path d="M16.5 6.5c-.8-1.3-2.5-2-4.5-2-2.8 0-4.5 1.4-4.5 3.4 0 4.6 9.5 2.3 9.5 7.2 0 2.1-1.9 3.5-5 3.5-2.3 0-4.2-.9-5-2.4"/></svg>Pagos</button>
+<button data-v="alumnos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5c1.9.9 3 2.9 3 5.5"/></svg>Alumnos</button>
 </nav>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbw1s8MEoN5xrJBhD8Jd8whuZzdaWz3unTK1Wz2dsnrUR4iYzPw2yvH9bG-Cb1nOZqUlqw/exec';
@@ -88,6 +93,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let D = null, vista = 'inicio', diaSel = 0, exSel = null, ptSel = null;
+/* Semana y notas de Nicolás */
+let modo = 'semana', semSel = null, abierto = -1, alu = null, lista = null, K = '';
+try { K = localStorage.getItem('mi_inmov_k') || ''; } catch (e) {}
 const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const LOGO = '<svg viewBox="130 345 860 420" role="img" aria-label="INMOV" style="height:30px;display:block"><g fill="#fff"><path d="M139 460H195V650H139Z"/><path d="M216 460H267L326 556L325 460H382V575L338 650H330L272 553V650H216Z"/><path d="M802 460H859L891 578L922 460H980L920 650H862Z"/><path fill-rule="evenodd" d="M617 555a95 100 0 1 0 190 0a95 100 0 1 0 -190 0ZM674 555a38 51 0 1 0 76 0a38 51 0 1 0 -76 0Z"/></g><g fill="#FF5118"><path d="M288 756L499 398V492L606 352V490L461 662V582Z"/><path d="M571 580L606 539V662Z"/></g></svg>';
@@ -97,17 +105,19 @@ function render() {
   const top = '<div class="top">' + LOGO + '<button id="refresh" class="refresh" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div>';
   $('nav [data-v=salud]').hidden = !D.salud;
   ['asistencia', 'pagos'].forEach(v => { $('nav [data-v=' + v + ']').hidden = !!D.propio; });
+  $('nav [data-v=alumnos]').hidden = !D.propio;
   if (vista === 'salud' && !D.salud) vista = 'inicio';
-  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : ejercicios()) : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
+  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
   a.innerHTML = top + cuerpo;
-  $('#refresh').onclick = () => cargar(true);
+  $('#refresh').onclick = () => { if (!seguir()) return; abierto = -1; if (vista !== 'alumnos') cargar(true); else if (alu) abrirAlumno(alu.id); else { lista = null; render(); } };
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
-  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { diaSel = Number(c.dataset.i); render(); });
+  enlazarSemana();
+  document.querySelectorAll('.chip[data-i]').forEach(c => c.onclick = () => { diaSel = Number(c.dataset.i); render(); });
   document.querySelectorAll('.exb').forEach(b => b.onclick = () => { exSel = b.dataset.n; ptSel = null; render(); scrollTo(0, 0); });
   const bk = $('#volver'); if (bk) bk.onclick = () => { exSel = null; ptSel = null; render(); scrollTo(0, 0); };
   document.querySelectorAll('.hit').forEach(c => c.onclick = () => { ptSel = Number(c.dataset.i); render(); });
   const fm = $('#fSalud'); if (fm) fm.onsubmit = guardarSalud;
-  const u = $('#verUltima'); if (u) u.onclick = () => { vista = 'ejercicios'; diaSel = 0; render(); scrollTo(0, 0); };
+  const u = $('#verUltima'); if (u) u.onclick = () => { vista = 'ejercicios'; modo = 'hechas'; diaSel = 0; render(); scrollTo(0, 0); };
 }
 
 function inicio() {
@@ -128,8 +138,7 @@ function inicio() {
     h += '<div class="card"><div class="cap">Tu meso</div><div style="font-size:20px;font-weight:700;margin-top:8px">Semana ' + m.semana + ' de ' + m.semanas + '</div><div class="segs">' +
       Array.from({ length: m.semanas }, (_, i) => '<i class="' + (i + 1 < m.semana ? 'h' : i + 1 === m.semana ? 'a' : '') + '"></i>').join('') +
       '</div><div class="row muted" style="font-size:14px"><span>' + esc(m.nombre) + '</span><span>' + m.hechas + (m.hechas === 1 ? ' sesión hecha' : ' sesiones hechas') + '</span></div></div>'; }
-  if (D.semana && D.semana.length) h += '<div class="card"><div class="cap">Esta semana</div>' + D.semana.map(x => '<div class="li"><span style="font-size:15px">' + esc(x.dia) + '</span><span style="font-size:13px;font-weight:' +
-    (x.hechos ? '600;color:#FF5118">' + (x.hechos >= x.total ? 'Hecho' : x.hechos + ' de ' + x.total + ' ejercicios') : '500;color:#A3A3A3">Pendiente') + '</span></div>').join('') + '</div>';
+  if (D.sem && D.sem.length) h += '<div class="card"><div class="cap">Esta semana</div>' + D.sem.map((x, i) => '<button class="li irs" data-s="' + i + '"><span style="font-size:15px">' + esc(x.fecha) + (x.titulo ? '<span class="muted" style="display:block;font-size:13px;margin-top:2px">' + esc(x.titulo) + '</span>' : '') + '</span>' + estadoSes(x) + '</button>').join('') + '</div>';
   if (D.horario) h += '<div class="card"><div class="cap">Tu horario</div><div style="font-size:17px;font-weight:600;margin-top:6px">' + esc(D.horario) + '</div></div>';
   if (D.ultima) h += '<button id="verUltima" class="card" style="display:block;width:100%;text-align:left;border:0;color:#fff;font:inherit"><div class="cap">Última sesión</div>' +
     '<div style="font-size:17px;font-weight:600;margin-top:6px">' + esc(D.ultima.fecha) + '</div><div style="font-size:15px;color:#FF5118;margin-top:6px">Ver los ' + D.ultima.n + ' ejercicios →</div></button>';
@@ -138,9 +147,129 @@ function inicio() {
   return h;
 }
 
+const estadoSes = x => { const n = x.ej.filter(e => e.hecho).length, t = x.ej.length;
+  const [c, w] = x.hecha ? ['#FF5118', D.propio && n < t ? n + ' de ' + t : 'Hecha'] : D.propio && n ? ['#fff', n + ' de ' + t] : x.x ? ['#A3A3A3', 'Sin sesión'] : x.hoy ? ['#fff', 'Hoy'] : ['#A3A3A3', 'Pendiente'];
+  return '<span style="flex-shrink:0;font-size:13px;font-weight:600;color:' + c + '">' + w + '</span>'; };
+
+const pestanas = () => '<div class="seg2">' + [['semana', 'Esta semana'], ['hechas', 'Hechas']].map(m => '<button data-m="' + m[0] + '" class="' + (modo === m[0] ? 'on' : '') + '">' + m[1] + '</button>').join('') + '</div>';
+
+/* La semana: las sesiones y sus ejercicios. "quien" (solo Nicolás) permite anotar */
+function semana(S, quien) {
+  if (!S.length) return '<p class="muted">No hay sesiones escritas para esta semana.</p>';
+  if (semSel == null || semSel >= S.length) { semSel = S.findIndex(x => x.hoy); if (semSel < 0) semSel = S.findIndex(x => !x.hecha && !x.x); if (semSel < 0) semSel = 0; }
+  const s = S[semSel], corto = f => f.replace(/^(\S{3})\S*( \d+\/\d+)$/, '$1$2');
+  let h = '<div class="chips">' + S.map((x, i) => '<button class="chip' + (i === semSel ? ' on' : '') + '" data-s="' + i + '">' + esc(corto(x.fecha)) + (x.hecha ? ' ✓' : '') + '</button>').join('') + '</div>' +
+    '<div class="row" style="margin:10px 0 2px"><span style="font-size:17px;font-weight:600">' + esc(s.fecha) + (s.titulo ? '<span class="muted" style="display:block;font-size:13px;font-weight:400;margin-top:2px">' + esc(s.titulo) + '</span>' : '') + '</span>' + estadoSes(s) + '</div>';
+  if (s.x) return h + '<p class="muted">Ese día no hay sesión.</p>';
+  if (!s.ej.length) return h + '<p class="muted">Esta sesión todavía no tiene ejercicios escritos.</p>';
+  h += s.ej.map((e, i) => {
+    const ed = quien && e.cel, ab = ed && abierto === i;
+    const sr = [e.s ? e.s + (e.s === '1' ? ' serie' : /^[\d\s-]+$/.test(e.s) ? ' series' : '') : '', e.r ? e.r + (/^[\d\s,-]+$/.test(e.r) ? ' reps' : '') : ''].filter(String).join(' · ');
+    const cab = '<div style="min-width:0"><div style="font-size:15px;font-weight:600">' + esc(e.n) + '</div><div class="muted" style="font-size:13px;margin-top:3px">' + esc(sr) + '</div>' +
+      (e.hecho ? '<div style="font-size:14px;margin-top:6px">' + e.hs.map(esc).join('<span class="muted"> · </span>') + '</div>' : '') + '</div>' +
+      '<div style="text-align:right;flex-shrink:0;max-width:45%">' + (e.hecho ? '<span style="color:#FF5118;font-weight:700;font-size:13px">Hecho</span>' : e.ref ? '<div class="muted" style="font-size:12px">Referencia</div><div style="font-size:15px;font-weight:700;margin-top:2px">' + esc(e.ref) + '</div>' : '') +
+      (ed ? '<div style="font-size:12px;color:#A3A3A3;margin-top:3px">' + (ab ? 'Cerrar' : 'Anotar →') + '</div>' : '') + '</div>';
+    return ed ? '<div class="ex"><button class="row cabe" data-e="' + i + '" aria-expanded="' + ab + '">' + cab + '</button>' + (ab ? editor(e) : '') + '</div>' : '<div class="ex row">' + cab + '</div>';
+  }).join('');
+  return h + (quien ? '' : '<p class="muted" style="font-size:12px;margin-top:16px">La referencia es la carga con la que partes. Nicolás anota tus series en la clase.</p>');
+}
+
+/* "48k 10r" → [48, 10]. Si no calza ("10k y b roja 10r"), se edita como texto */
+const partir = t => { t = String(t).trim(); if (!t) return ['', '']; const m = t.match(/^(\d+(?:[.,]\d+)?)\s*k(?:\s*(\d+)\s*r)?$/i); if (m) return [m[1].replace('.', ','), m[2] || '']; const r = t.match(/^(\d+)\s*r$/i); return r ? ['', r[1]] : null; };
+const junto = t => String(t).replace(/\s/g, '').replace('.', ',').toLowerCase();
+function filaSet(i, t, texto) {
+  const p = texto ? null : partir(t), n = i + 1;
+  return '<div class="ser"><span class="muted" style="font-size:14px">' + n + '</span>' +
+    (p ? '<input class="kg" inputmode="decimal" autocomplete="off" aria-label="Kilos, serie ' + n + '" value="' + esc(p[0]) + '"><i>kg</i><input class="rp" inputmode="numeric" autocomplete="off" aria-label="Reps, serie ' + n + '" value="' + esc(p[1]) + '"><i>reps</i>'
+      : '<input class="tx" autocomplete="off" aria-label="Serie ' + n + '" value="' + esc(t) + '">') +
+    (i ? '<button type="button" class="mini" data-c="' + i + '" aria-label="Copiar la serie anterior">=</button>' : '<button type="button" class="mini" data-c="0" aria-label="Cambiar entre números y texto">Abc</button>') + '</div>';
+}
+const leerFila = d => { const x = d.querySelector('.tx'); if (x) return x.value.trim(); const k = d.querySelector('.kg').value.trim().replace('.', ','), r = d.querySelector('.rp').value.trim(); return (k ? k + 'k' : '') + (k && r ? ' ' : '') + (r ? r + 'r' : ''); };
+const leerSets = (f, e) => [...f.querySelectorAll('.ser')].map((d, i) => { const t = leerFila(d); return junto(t) === junto(e.sets[i]) ? e.sets[i] : t; });
+
+function editor(e) {
+  if (!K) return pideClave();
+  return '<form id="fSets" novalidate>' + [e.tec, e.nota].filter(String).map(t => '<p class="muted" style="font-size:13px;line-height:1.4;margin:10px 0 0">' + esc(t) + '</p>').join('') +
+    '<div style="margin-top:12px">' + e.sets.map((t, i) => filaSet(i, t)).join('') + '</div><button class="gua" type="submit">Guardar</button><div id="mSets" role="status" style="font-size:14px;margin-top:8px;min-height:20px"></div></form>';
+}
+const pideClave = () => '<form id="fClave" novalidate><label class="cam" style="display:block;margin-top:14px">Clave de tu app INMOV (una sola vez)<input name="k" type="password" autocomplete="off"></label><button class="gua" type="submit">Entrar</button><div id="mClave" role="status" style="font-size:14px;margin-top:8px;min-height:20px"></div></form>';
+
+async function pedir(q) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: K }, q)) }), j = await r.json();
+  if (!j.ok) { if (/Clave incorrecta/.test(j.error)) { K = ''; try { localStorage.removeItem('mi_inmov_k'); } catch (e) {} } throw new Error(j.error); }
+  return j.data;
+}
+
+/* Alumnos: solo en el enlace de Nicolás y con la clave */
+function alumnos() {
+  const T1 = '<h1>Tus alumnos</h1>';
+  if (!K) return T1 + '<div class="card">' + pideClave() + '</div>';
+  if (alu) {
+    const g = alu.g ? lista.filter(x => x.g === alu.g) : [];
+    return '<button id="aLista" class="back">← Tus alumnos</button><h1>' + esc(alu.n) + '</h1>' + (g.length > 1 ? '<div class="seg2">' + g.map(x => '<button data-a="' + x.id + '" class="' + (x.id === alu.id ? 'on' : '') + '">' + esc(x.n) + '</button>').join('') + '</div>' : '') +
+      (alu.err ? '<p class="muted">' + esc(alu.err) + '</p>' : alu.sem ? semana(alu.sem, alu.id) : '<p class="muted">Cargando la semana…</p>');
+  }
+  if (!lista) {
+    pedir({ a: 'semanaLista' }).then(l => { lista = l; }, () => { lista = { err: 1 }; }).then(() => { if (vista === 'alumnos') render(); });
+    return T1 + '<p class="muted">Cargando…</p>';
+  }
+  if (lista.err) { lista = null; return T1 + '<p class="muted">No se pudo cargar. Toca Alumnos para intentar de nuevo.</p>'; }
+  const fila = x => '<button class="li irs" data-a="' + x.id + '"><span style="font-size:16px;font-weight:600">' + esc(x.n) + '<span class="muted" style="display:block;font-size:13px;font-weight:400;margin-top:2px">' + esc(x.horario) + '</span></span><span style="color:#FF5118;font-size:14px;font-weight:600">' + esc(x.hoy) + '</span></button>';
+  const h = lista.filter(x => x.hoy), o = lista.filter(x => !x.hoy);
+  return T1 + (h.length ? '<div class="card"><div class="cap">Hoy</div>' + h.map(fila).join('') + '</div>' : '') + (o.length ? '<div class="card"><div class="cap">' + (h.length ? 'Los demás' : 'Todos') + '</div>' + o.map(fila).join('') + '</div>' : '');
+}
+function abrirAlumno(id) {
+  const mio = alu = Object.assign({}, lista.find(x => x.id === id), { sem: null, err: '' }); semSel = null; abierto = -1; render(); scrollTo(0, 0);
+  pedir({ a: 'semanaVer', id: id }).then(s => { mio.sem = s; }, () => { mio.err = 'No se pudo cargar la semana. Toca el botón de actualizar.'; }).then(() => { if (alu === mio && vista === 'alumnos') render(); });
+}
+
+const sesAbierta = () => (vista === 'alumnos' ? alu.sem : D.sem)[semSel];
+/* true si se puede salir: no hay series sin guardar, o Nicolás confirma que las pierde */
+function seguir() {
+  const f = $('#fSets'); if (!f) return true;
+  const e = sesAbierta().ej[abierto];
+  return !leerSets(f, e).some((t, i) => t !== e.sets[i]) || confirm('Tienes series sin guardar. ¿Salir igual?');
+}
+
+function enlazarSemana() {
+  const cada = (q, f) => document.querySelectorAll(q).forEach(b => { b.onclick = () => { if (seguir()) f(b); }; });
+  cada('.irs[data-s]', b => { vista = 'ejercicios'; modo = 'semana'; semSel = Number(b.dataset.s); abierto = -1; render(); scrollTo(0, 0); });
+  cada('.chip[data-s]', b => { semSel = Number(b.dataset.s); abierto = -1; render(); });
+  cada('[data-m]', b => { modo = b.dataset.m; abierto = -1; render(); });
+  cada('[data-a]', b => abrirAlumno(b.dataset.a));
+  cada('.cabe', b => { const i = Number(b.dataset.e); abierto = abierto === i ? -1 : i; render(); });
+  cada('#aLista', () => { alu = null; abierto = -1; render(); });
+  const fc = $('#fClave');
+  if (fc) fc.onsubmit = async ev => {
+    ev.preventDefault(); const m = $('#mClave'); K = fc.k.value.trim(); if (!K) return; m.textContent = 'Revisando…';
+    try { await pedir({ a: 'ping' }); try { localStorage.setItem('mi_inmov_k', K); } catch (e) {} render(); }
+    catch (e) { K = ''; m.textContent = /Clave/.test(e.message) ? 'Clave incorrecta. Intenta de nuevo.' : 'No se pudo revisar. Revisa tu internet e intenta de nuevo.'; }
+  };
+  const fs = $('#fSets'); if (!fs) return;
+  fs.onclick = ev => {
+    const b = ev.target.closest('.mini'); if (!b) return;
+    const i = Number(b.dataset.c), F = [...fs.querySelectorAll('.ser')];
+    if (i) F[i].outerHTML = filaSet(i, leerFila(F[i - 1]));
+    else { const aTexto = F.some(d => !d.querySelector('.tx')); F.forEach((d, j) => { d.outerHTML = filaSet(j, leerFila(d), aTexto); }); }
+  };
+  fs.onsubmit = async ev => {
+    ev.preventDefault();
+    const s = sesAbierta(), e = s.ej[abierto], m = $('#mSets'), b = fs.querySelector('.gua'), id = vista === 'alumnos' ? alu.id : 'NICOLAS';
+    const mal = (q, re) => [...fs.querySelectorAll(q)].some(x => x.value.trim() && !re.test(x.value.trim()));
+    if (mal('.kg', /^\d+([.,]\d+)?$/) || mal('.rp', /^\d+$/)) { m.textContent = 'Escribe solo números, o toca Abc para escribir texto.'; return; }
+    b.disabled = true; m.textContent = 'Guardando…';
+    try {
+      const r = await pedir({ a: 'semanaGuardar', id: id, cel: e.cel, n: e.n, sets: leerSets(fs, e) });
+      const sigue = document.body.contains(fs);
+      Object.assign(e, { sets: r.sets, hecho: r.hecho, hs: r.hs, ref: r.ref }); e.cel.antes = r.antes; { const c = s.ej.filter(x => x.s || x.hecho), q = c.filter(x => x.hecho).length; s.hecha = q > 0 && q * 2 >= c.length; }
+      if (sigue) { abierto = -1; render(); }
+    } catch (er) { b.disabled = false; m.textContent = /planilla|Revisa|inicial|Clave/.test(er.message) ? er.message : 'No se guardó. Revisa tu internet y toca Guardar de nuevo.'; }
+  };
+}
+
 function ejercicios() {
   const S = D.ejercicios || [];
-  let h = '<h1>Tus ejercicios</h1>';
+  let h = '<h1>Tus ejercicios</h1>' + pestanas();
   if (!S.length) return h + '<p class="muted">Todavía no hay sesiones hechas en este meso. Aparecerán después de tu próxima clase.</p>';
   if (diaSel >= S.length) diaSel = 0;
   h += '<div class="chips">' + S.map((s, i) => '<button class="chip' + (i === diaSel ? ' on' : '') + '" data-i="' + i + '">' + esc(s.corta) + '</button>').join('') + '</div>';
@@ -253,7 +382,7 @@ function error(msg) {
   $('#app').innerHTML = '<div class="center"><div style="display:flex;justify-content:center">' + LOGO + '</div><p class="muted" style="padding:0 20px">' + esc(msg) + '</p></div>';
 }
 
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { vista = b.dataset.v; exSel = null; ptSel = null; render(); scrollTo(0, 0); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (!seguir()) return; vista = b.dataset.v; exSel = null; ptSel = null; modo = 'semana'; semSel = null; abierto = -1; alu = null; render(); scrollTo(0, 0); });
 
 async function cargar(fresco) {
   const rb = $('#refresh'); if (rb) rb.classList.add('spin');
