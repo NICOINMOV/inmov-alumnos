@@ -53,6 +53,7 @@ a{color:#FF5118}
 .graf{display:block;width:100%;height:auto;margin-top:12px;touch-action:manipulation}.graf text{font-family:Inter,sans-serif;font-size:12px;fill:#A3A3A3}
 .graf .val{fill:#fff;font-weight:700;font-size:13px}.graf .hit{cursor:pointer}
 nav [hidden]{display:none}
+.pin{display:block;position:relative;width:216px;height:60px;margin:26px auto 0}.pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:18px}.pin span{display:flex;gap:12px;height:100%;pointer-events:none}.pin i{flex:1;border:1px solid #444;border-radius:14px;background:#141414;display:flex;align-items:center;justify-content:center}.pin i.on::after{content:"";width:14px;height:14px;border-radius:50%;background:#FF5118}.pin input:focus+span i{border-color:#FF5118}
 .irs{width:100%;background:none;border:0;border-bottom:1px solid #1F1F1F;color:#fff;font:inherit;text-align:left;min-height:48px;gap:12px}.irs:last-child{border-bottom:0}
 .seg2{display:flex;gap:4px;background:#141414;border-radius:14px;padding:4px;margin-top:14px}.seg2 button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;color:#A3A3A3;font:600 14px Inter,sans-serif}.seg2 .on{background:#2A2A2A;color:#fff}
 .cabe{width:100%;background:none;border:0;padding:0;color:#fff;font:inherit;text-align:left;min-height:44px}
@@ -207,7 +208,8 @@ function alumnos() {
   if (alu) {
     const g = alu.g ? lista.filter(x => x.g === alu.g) : [];
     return '<button id="aLista" class="back">← Tus alumnos</button><h1>' + esc(alu.n) + '</h1>' + (g.length > 1 ? '<div class="seg2">' + g.map(x => '<button data-a="' + x.id + '" class="' + (x.id === alu.id ? 'on' : '') + '">' + esc(x.n) + '</button>').join('') + '</div>' : '') +
-      (alu.err ? '<p class="muted">' + esc(alu.err) + '</p>' : alu.sem ? semana(alu.sem, alu.id) : '<p class="muted">Cargando la semana…</p>');
+      (alu.err ? '<p class="muted">' + esc(alu.err) + '</p>' : alu.sem ? semana(alu.sem, alu.id) : '<p class="muted">Cargando la semana…</p>') +
+      '<div class="card row" style="align-items:center;gap:12px;margin-top:20px"><div style="font-size:14px;line-height:1.4">' + (alu.clave ? 'Ya creó su clave de 4 números.' : 'Todavía no crea su clave de 4 números.') + '</div>' + (alu.clave ? '<button id="bClave" class="mini" style="width:auto;padding:0 14px">Borrar clave</button>' : '') + '</div>';
   }
   if (!lista) {
     pedir({ a: 'semanaLista' }).then(l => { lista = l; }, () => { lista = { err: 1 }; }).then(() => { if (vista === 'alumnos') render(); });
@@ -240,6 +242,13 @@ function enlazarSemana() {
   cada('[data-a]', b => abrirAlumno(b.dataset.a));
   cada('.cabe', b => { const i = Number(b.dataset.e); abierto = abierto === i ? -1 : i; render(); });
   cada('#aLista', () => { alu = null; abierto = -1; render(); });
+  const bc = $('#bClave');
+  if (bc) bc.onclick = async () => {
+    if (!seguir() || !confirm('¿Borrar la clave de ' + alu.n + '? Va a crear otra cuando abra su app.')) return;
+    const mio = alu; bc.disabled = true; bc.textContent = 'Borrando…';
+    try { await pedir({ a: 'claveBorrar', id: mio.id }); mio.clave = false; lista.find(x => x.id === mio.id).clave = false; if (alu === mio) { abierto = -1; render(); } }
+    catch (e) { bc.disabled = false; bc.textContent = 'No se pudo. Reintentar'; }
+  };
   const ck = $('#copiaK');
   if (ck) ck.onclick = () => navigator.clipboard.writeText(K).then(() => { ck.textContent = 'Copiada ✓'; }, () => { ck.textContent = 'No se pudo copiar'; });
   const fc = $('#fClave');
@@ -335,10 +344,10 @@ async function guardarSalud(ev) {
   if (u && Math.abs(kg - u.kg) > u.kg * 0.1 && !confirm('Tu último peso fue ' + nk(u.kg) + ' kg. ¿Seguro que hoy son ' + nk(kg) + ' kg?')) return;
   b.disabled = true; m.textContent = 'Guardando…';
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumnoMedicion', t: T, peso: peso, estatura: est }) });
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumnoMedicion', t: T, d: pase(), peso: peso, estatura: est }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error);
     D.salud = j.data; ptSel = null; avisoSalud = 'Guardado.'; if (vista === 'salud') render(); avisoSalud = '';
-  } catch (e) { b.disabled = false; m.textContent = /Revisa|Por ahora/.test(e.message) ? e.message : 'No se pudo guardar. Revisa tu internet e intenta de nuevo.'; }
+  } catch (e) { if (/Falta la clave/.test(e.message)) return cargar(true); b.disabled = false; m.textContent = /Revisa|Por ahora/.test(e.message) ? e.message : 'No se pudo guardar. Revisa tu internet e intenta de nuevo.'; }
 }
 
 function asistencia() {
@@ -387,14 +396,43 @@ function error(msg) {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (!seguir()) return; vista = b.dataset.v; exSel = null; ptSel = null; modo = 'semana'; semSel = null; abierto = -1; alu = null; render(); scrollTo(0, 0); });
 
+/* Clave de 4 números del alumno. Se revisa en el servidor; este teléfono guarda solo un pase */
+const pase = () => { try { return localStorage.getItem('inmov_d_' + T) || ''; } catch (e) { return pasePagina; } };
+let pasePagina = '';
+function pantallaClave(crear) {
+  let primera = '', enviando = false; D = null; $('#nav').hidden = true;
+  $('#app').innerHTML = '<div class="center"><div style="display:flex;justify-content:center">' + LOGO + '</div><h1 id="cT" style="font-size:24px;margin-top:26px"></h1><p id="cP" class="muted" style="padding:0 20px;line-height:1.45"></p>' +
+    '<label class="pin"><input id="cI" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-labelledby="cT"><span aria-hidden="true">' + '<i></i>'.repeat(4) + '</span></label><div id="cM" role="alert" style="font-size:15px;line-height:1.4;min-height:44px;padding:0 20px;margin-top:18px"></div></div>';
+  const I = $('#cI'), t = (a, b) => { $('#cT').textContent = a; $('#cP').textContent = b; }, pinta = () => document.querySelectorAll('.pin i').forEach((x, i) => x.classList.toggle('on', i < I.value.length));
+  const inicio = () => crear ? t('Crea tu clave', 'Elige 4 números que recuerdes. Protegen tus datos si pierdes tu llavero.') : t('Escribe tu clave', 'Tus 4 números. Si no los recuerdas, pídele a Nicolás que la borre y creas otra.');
+  inicio(); I.focus();
+  I.oninput = async () => {
+    I.value = I.value.replace(/\D/g, '').slice(0, 4); pinta(); if (I.value.length) $('#cM').textContent = ''; if (I.value.length < 4 || enviando) return;
+    const pin = I.value;
+    if (crear && !primera) { primera = pin; I.value = ''; pinta(); return t('Repítela', 'Escribe otra vez los mismos 4 números.'); }
+    if (crear && primera !== pin) { primera = ''; I.value = ''; pinta(); inicio(); $('#cM').textContent = 'No coincidieron. Empieza de nuevo.'; return; }
+    enviando = true; I.disabled = true; $('#cM').textContent = 'Revisando…';
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumnoClave', t: T, pin: pin }) }), j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      pasePagina = j.data.pase; try { localStorage.setItem('inmov_d_' + T, pasePagina); } catch (e) {}
+      $('#cM').textContent = crear ? 'Clave creada. Cargando tus datos…' : 'Cargando tus datos…'; cargar();
+    } catch (e) {
+      enviando = false; I.disabled = false; I.value = ''; primera = ''; pinta(); inicio(); I.focus();
+      $('#cM').textContent = /^Clave/.test(e.message) ? e.message.replace(/^Clave: (.)/, (x, c) => c.toUpperCase()) + '.' : 'No se pudo revisar. Revisa tu internet e intenta de nuevo.';
+    }
+  };
+}
+
 async function cargar(fresco) {
   const rb = $('#refresh'); if (rb) rb.classList.add('spin');
   if (!T) return error('Abre tu app desde tu llavero INMOV o desde el enlace que te envió Nicolás.');
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumno', t: T, f: !!fresco }) });
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumno', t: T, f: !!fresco, d: pase() }) });
     const j = await r.json();
     if (!j.ok && D) { if (rb) rb.classList.remove('spin'); return; }
     if (!j.ok) return error(/Enlace/.test(j.error) ? 'Este enlace ya no funciona. Pídele uno nuevo a Nicolás.' : 'No se pudo cargar. Intenta de nuevo en un rato.');
+    if (j.data.clave) return pantallaClave(j.data.clave === 'crear');
     D = j.data; $('#nav').hidden = false; render();
   } catch (e) { if (D) { const x = $('#refresh'); if (x) x.classList.remove('spin'); } else error('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
 }
