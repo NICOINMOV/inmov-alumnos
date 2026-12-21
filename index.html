@@ -314,11 +314,11 @@ const caja = (t, v, d) => '<div class="card" style="margin:0"><div class="muted"
 
 function progreso() {
   const P = (D.progreso || {})[exSel] || []; let h = '<button id="volver" class="back">← Tus ejercicios</button><h1 style="font-size:24px">' + esc(exSel) + '</h1>';
-  if (P.length < 2) return h + '<p class="muted">Vas a ver tu progreso cuando lo hayas hecho al menos dos veces en este meso.</p>';
+  if (P.length < 2) return h + '<p class="muted">Vas a ver tu progreso cuando lo hayas hecho al menos dos veces.</p>';
   let mejor = 0; P.forEach((p, i) => { if (p.kg > P[mejor].kg || (p.kg === P[mejor].kg && p.r > P[mejor].r)) mejor = i; });
   const sel = ptSel == null ? P.length - 1 : ptSel, dif = Math.round((P[P.length - 1].kg - P[0].kg) * 10) / 10;
   h += '<div class="grid2" style="margin-top:14px"><div class="card" style="margin:0"><div class="muted" style="font-size:13px">Tu mejor marca</div><div style="font-size:20px;font-weight:700;margin-top:6px">' + nk(P[mejor].kg) + ' kg × ' + P[mejor].r + '</div><div class="muted" style="font-size:13px;margin-top:2px">' + esc(P[mejor].f) + '</div></div>' +
-    '' + (dif > 0 && dif <= P[0].kg / 2 ? caja('En este meso', '+' + nk(dif) + ' kg', 'desde el ' + P[0].f) : caja('Última vez', nk(P[P.length - 1].kg) + ' kg × ' + P[P.length - 1].r, P[P.length - 1].f)) + '</div>';
+    '' + (dif > 0 && dif <= P[0].kg / 2 ? caja(D.propio ? 'En este meso' : 'Has subido', '+' + nk(dif) + ' kg', 'desde el ' + P[0].f) : caja('Última vez', nk(P[P.length - 1].kg) + ' kg × ' + P[P.length - 1].r, P[P.length - 1].f)) + '</div>';
   h += '<div class="card"><div class="cap">Mejor serie de cada sesión</div>' + grafico(P, sel) + (P.length > 1 ? '<div class="muted" style="font-size:12px;margin-top:4px">Toca un punto para ver esa fecha.</div>' : '') + '</div><div class="cap" style="margin:20px 0 4px">Todas las sesiones</div>';
   return h + P.map((p, i) => '<div class="li"><span style="font-size:15px">' + esc(p.f) + '</span><span style="font-size:15px;font-weight:600">' + (i === mejor ? '<span class="tag" style="margin-right:8px">Mejor marca</span>' : '') + nk(p.kg) + ' kg × ' + p.r + '</span></div>').reverse().join('');
 }
