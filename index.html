@@ -133,7 +133,7 @@ function ejercicios() {
 function asistencia() {
   const A = D.asistencia;
   let h = '<h1>Tu asistencia</h1><div class="grid2" style="margin-top:14px">' +
-    '<div class="card" style="margin:0"><div class="big" style="font-size:32px">' + A.hechas + '</div><div class="muted" style="font-size:13px">sesiones hechas</div></div>' +
+    '<div class="card" style="margin:0"><div class="big" style="font-size:32px">' + (A.usadas != null ? A.usadas : A.hechas) + '</div><div class="muted" style="font-size:13px">' + (A.usadas != null ? 'sesiones usadas' : 'sesiones hechas') + '</div></div>' +
     '<div class="card" style="margin:0"><div class="big" style="font-size:32px;color:#fff">' + A.cancelaciones + '</div><div class="muted" style="font-size:13px">cancelaciones</div></div></div>';
   h += '<div class="cap" style="margin:20px 0 4px">Este plan' + (D.plan && D.plan.inicio ? ' · desde el ' + esc(D.plan.inicio) : '') + '</div>';
   h += A.lista.map(x => '<div class="li"><span style="font-size:15px">' + esc(x.fecha) + '</span><span style="font-size:13px;font-weight:' + (x.ok ? '600;color:#FF5118' : '500;color:#A3A3A3') + '">' + esc(x.estado) + '</span></div>').join('');
