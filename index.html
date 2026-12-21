@@ -148,7 +148,7 @@ function pagos() {
   if (u) h += '<div class="card"><div class="row"><span class="cap">Plan actual</span></div><div style="font-size:18px;font-weight:600;margin:10px 0 12px">' + esc(u.plan) + '</div>' +
     '<div class="grid2" style="font-size:14px"><div><div class="muted">Pagaste</div><div style="font-weight:600;margin-top:2px">' + esc(u.monto) + '</div></div>' +
     '<div><div class="muted">Fecha</div><div style="font-weight:600;margin-top:2px">' + esc(u.fecha) + '</div></div>' +
-    (p ? '<div><div class="muted">Cubre desde</div><div style="font-weight:600;margin-top:2px">' + esc(p.inicio) + '</div></div><div><div class="muted">Te quedan</div><div style="font-weight:600;margin-top:2px">' + p.restantes + ' sesiones</div></div>' : '') + '</div></div>';
+    (p ? '<div><div class="muted">Cubre desde</div><div style="font-weight:600;margin-top:2px">' + esc(p.inicio) + '</div></div><div><div class="muted">Te quedan</div><div style="font-weight:600;margin-top:2px">' + p.restantes + (p.restantes === 1 ? ' sesión' : ' sesiones') + '</div></div>' : '') + '</div></div>';
   h += e ? '<div class="install" style="margin-top:14px"><b style="color:#fff">Próximo plan pagado</b><br>Pagaste el ' + esc(e.fecha) + '. Parte cuando termines el plan actual.</div>'
     : '<div class="install" style="margin-top:14px"><b style="color:#fff">Próximo pago</b><br>Al terminar este plan, antes de partir el siguiente.</div>';
   h += '<div class="cap" style="margin:20px 0 4px">Historial</div>';
