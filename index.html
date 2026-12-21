@@ -53,6 +53,8 @@ a{color:#FF5118}
 .graf{display:block;width:100%;height:auto;margin-top:12px;touch-action:manipulation}.graf text{font-family:Inter,sans-serif;font-size:12px;fill:#A3A3A3}
 .graf .val{fill:#fff;font-weight:700;font-size:13px}.graf .hit{cursor:pointer}
 nav [hidden]{display:none}
+.cam{font-size:13px;color:#A3A3A3}.cam input{display:block;width:100%;margin-top:6px;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #333;background:#000;color:#fff;font:600 18px Inter,sans-serif}.cam input:focus{outline:2px solid #FF5118;border-color:#FF5118}
+.gua{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:14px;background:#FF5118;color:#000;font:700 16px Inter,sans-serif}.gua:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -94,6 +96,7 @@ function render() {
   const a = $('#app');
   const top = '<div class="top">' + LOGO + '<button id="refresh" class="refresh" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button></div>';
   $('nav [data-v=salud]').hidden = !D.salud;
+  ['asistencia', 'pagos'].forEach(v => { $('nav [data-v=' + v + ']').hidden = !!D.propio; });
   if (vista === 'salud' && !D.salud) vista = 'inicio';
   const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : ejercicios()) : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
   a.innerHTML = top + cuerpo;
@@ -103,6 +106,7 @@ function render() {
   document.querySelectorAll('.exb').forEach(b => b.onclick = () => { exSel = b.dataset.n; ptSel = null; render(); scrollTo(0, 0); });
   const bk = $('#volver'); if (bk) bk.onclick = () => { exSel = null; ptSel = null; render(); scrollTo(0, 0); };
   document.querySelectorAll('.hit').forEach(c => c.onclick = () => { ptSel = Number(c.dataset.i); render(); });
+  const fm = $('#fSalud'); if (fm) fm.onsubmit = guardarSalud;
   const u = $('#verUltima'); if (u) u.onclick = () => { vista = 'ejercicios'; diaSel = 0; render(); scrollTo(0, 0); };
 }
 
@@ -124,6 +128,8 @@ function inicio() {
     h += '<div class="card"><div class="cap">Tu meso</div><div style="font-size:20px;font-weight:700;margin-top:8px">Semana ' + m.semana + ' de ' + m.semanas + '</div><div class="segs">' +
       Array.from({ length: m.semanas }, (_, i) => '<i class="' + (i + 1 < m.semana ? 'h' : i + 1 === m.semana ? 'a' : '') + '"></i>').join('') +
       '</div><div class="row muted" style="font-size:14px"><span>' + esc(m.nombre) + '</span><span>' + m.hechas + (m.hechas === 1 ? ' sesión hecha' : ' sesiones hechas') + '</span></div></div>'; }
+  if (D.semana && D.semana.length) h += '<div class="card"><div class="cap">Esta semana</div>' + D.semana.map(x => '<div class="li"><span style="font-size:15px">' + esc(x.dia) + '</span><span style="font-size:13px;font-weight:' +
+    (x.hechos ? '600;color:#FF5118">' + (x.hechos >= x.total ? 'Hecho' : x.hechos + ' de ' + x.total + ' ejercicios') : '500;color:#A3A3A3">Pendiente') + '</span></div>').join('') + '</div>';
   if (D.horario) h += '<div class="card"><div class="cap">Tu horario</div><div style="font-size:17px;font-weight:600;margin-top:6px">' + esc(D.horario) + '</div></div>';
   if (D.ultima) h += '<button id="verUltima" class="card" style="display:block;width:100%;text-align:left;border:0;color:#fff;font:inherit"><div class="cap">Última sesión</div>' +
     '<div style="font-size:17px;font-weight:600;margin-top:6px">' + esc(D.ultima.fecha) + '</div><div style="font-size:15px;color:#FF5118;margin-top:6px">Ver los ' + D.ultima.n + ' ejercicios →</div></button>';
@@ -178,11 +184,29 @@ function progreso() {
 
 function salud() {
   const S = D.salud, P = S.pesos, u = P[P.length - 1], sel = ptSel == null ? P.length - 1 : ptSel;
-  return '<h1>Tu salud</h1><div class="grid2" style="margin-top:14px"><div class="card" style="margin:0"><div class="muted" style="font-size:13px">Peso</div><div style="font-size:24px;font-weight:700;margin-top:6px">' + nk(u.kg) + ' kg</div><div class="muted" style="font-size:13px;margin-top:2px">' + esc(u.f) + '</div></div>' +
+  return '<h1>Tu salud</h1><div class="grid2" style="margin-top:14px"><div class="card" style="margin:0"><div class="muted" style="font-size:13px">Peso</div><div style="font-size:24px;font-weight:700;margin-top:6px">' + (u ? nk(u.kg) + ' kg' : '—') + '</div><div class="muted" style="font-size:13px;margin-top:2px">' + (u ? esc(u.f) : 'Sin registro') + '</div></div>' +
     '<div class="card" style="margin:0"><div class="muted" style="font-size:13px">Estatura</div><div style="font-size:24px;font-weight:700;margin-top:6px">' + (S.estatura ? esc(S.estatura) + ' m' : '—') + '</div></div></div>' +
-    (P.length < 2 ? '' : '<div class="card"><div class="cap">Tu peso en el tiempo</div>' + grafico(P, sel) + (P.length > 1 ? '<div class="muted" style="font-size:12px;margin-top:4px">Toca un punto para ver esa fecha.</div>' : '') + '</div>') + '<div class="cap" style="margin:20px 0 4px">Mediciones</div>' +
-    P.map(p => '<div class="li"><span style="font-size:15px">' + esc(p.f) + '</span><span style="font-size:15px;font-weight:600">' + nk(p.kg) + ' kg</span></div>').reverse().join('') +
-    '<p class="muted" style="font-size:12px;margin-top:16px">Las mediciones las registra Nicolás.</p>';
+    '<form id="fSalud" class="card" novalidate><div class="cap">Anota tu peso de hoy</div><div class="grid2" style="margin-top:12px"><label class="cam">Peso (kg)<input name="peso" inputmode="decimal" autocomplete="off" placeholder="72,5"></label>' +
+    '<label class="cam">Estatura (m)<input name="estatura" inputmode="decimal" autocomplete="off" placeholder="1,72" value="' + esc(S.estatura) + '"></label></div>' +
+    '<button class="gua" type="submit">Guardar</button><div id="mSalud" role="status" style="font-size:14px;margin-top:10px;min-height:20px">' + esc(avisoSalud) + '</div></form>' +
+    (P.length < 2 ? '' : '<div class="card"><div class="cap">Tu peso en el tiempo</div>' + grafico(P, sel) + '<div class="muted" style="font-size:12px;margin-top:4px">Toca un punto para ver esa fecha.</div></div>') +
+    (P.length ? '<div class="cap" style="margin:20px 0 4px">Mediciones</div>' + P.map(p => '<div class="li"><span style="font-size:15px">' + esc(p.f) + '</span><span style="font-size:15px;font-weight:600">' + nk(p.kg) + ' kg</span></div>').reverse().join('') : '') +
+    '<p class="muted" style="font-size:12px;margin-top:16px">Si te equivocas, guarda de nuevo el mismo día y se corrige.' + (D.propio ? '' : ' Nicolás también ve estos datos.') + '</p>';
+}
+
+let avisoSalud = '';
+async function guardarSalud(ev) {
+  ev.preventDefault();
+  const f = ev.target, b = f.querySelector('button'), m = $('#mSalud'), peso = f.peso.value.trim(), est = f.estatura.value.trim();
+  const kg = Number(peso.replace(',', '.')), P = D.salud.pesos, u = P[P.length - 1];
+  if (!(kg >= 30 && kg <= 250)) { m.textContent = 'Escribe tu peso en kilos, por ejemplo 72,5.'; return f.peso.focus(); }
+  if (u && Math.abs(kg - u.kg) > u.kg * 0.1 && !confirm('Tu último peso fue ' + nk(u.kg) + ' kg. ¿Seguro que hoy son ' + nk(kg) + ' kg?')) return;
+  b.disabled = true; m.textContent = 'Guardando…';
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumnoMedicion', t: T, peso: peso, estatura: est }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error);
+    D.salud = j.data; ptSel = null; avisoSalud = 'Guardado.'; if (vista === 'salud') render(); avisoSalud = '';
+  } catch (e) { b.disabled = false; m.textContent = /Revisa|Por ahora/.test(e.message) ? e.message : 'No se pudo guardar. Revisa tu internet e intenta de nuevo.'; }
 }
 
 function asistencia() {
