@@ -108,7 +108,7 @@ function render() {
   ['asistencia', 'pagos'].forEach(v => { $('nav [data-v=' + v + ']').hidden = !!D.propio; });
   $('nav [data-v=alumnos]').hidden = !D.propio;
   if (vista === 'salud' && !D.salud) vista = 'inicio';
-  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
+  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + subSemana() + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
   a.innerHTML = top + cuerpo;
   $('#refresh').onclick = () => { if (!seguir()) return; abierto = -1; if (vista !== 'alumnos') cargar(true); else if (alu) abrirAlumno(alu.id); else { lista = null; render(); } };
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
@@ -295,6 +295,12 @@ function ejercicios() {
 
 const nk = x => String(x).replace('.', ',');
 /* Línea simple: una serie, punto elegido con su valor, eje recesivo */
+/* Bajo "Tu semana": qué semana es (en el PPL, con el nombre de la pestaña: "Semana 5 de 5 · Descarga") */
+function subSemana() {
+  const t = D.semTitulo || (D.meso && D.meso.semana ? 'Semana ' + D.meso.semana + (D.meso.semanas ? ' de ' + D.meso.semanas : '') : '');
+  return t ? '<div class="muted" style="font-size:14px;margin:-4px 0 10px">' + esc(t) + '</div>' : '';
+}
+
 function grafico(P, sel) {
   const W = 340, H = 180, x0 = 34, x1 = W - 22, y0 = 26, y1 = H - 28, v = P.map(p => p.kg);
   let lo = Math.min(...v), hi = Math.max(...v); const paso = hi - lo <= 4 ? 1 : hi - lo <= 12 ? 5 : 10;
