@@ -60,6 +60,11 @@ nav[hidden],nav [hidden]{display:none}
 .ser{display:flex;align-items:center;gap:8px;margin-top:8px}.ser>span{width:12px}.ser i{font-style:normal;font-size:13px;color:#A3A3A3}.ser input{flex:1;min-width:0;width:0;height:48px;padding:0 10px;border-radius:12px;border:1px solid #333;background:#000;color:#fff;font:600 18px Inter,sans-serif}.ser input:focus{outline:2px solid #FF5118;border-color:#FF5118}.mini{width:48px;height:48px;flex-shrink:0;border:1px solid #333;border-radius:12px;background:#1F1F1F;color:#fff;font:600 15px Inter,sans-serif}
 .cam{font-size:13px;color:#A3A3A3}.cam input{display:block;width:100%;margin-top:6px;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #333;background:#000;color:#fff;font:600 18px Inter,sans-serif}.cam input:focus{outline:2px solid #FF5118;border-color:#FF5118}
 .gua{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:14px;background:#FF5118;color:#000;font:700 16px Inter,sans-serif}.gua:disabled{opacity:.6}
+.chk{display:block;width:100%;text-align:left;border:1px solid #FF5118;color:#fff;font:inherit}
+.pq{margin-top:22px}.pq>b{display:block;font-size:16px;font-weight:600}.pq>small{display:block;color:#A3A3A3;font-size:13px;margin-top:3px}
+.ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ops button{flex:1 0 auto;min-width:48px;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid #333;background:#141414;color:#fff;font:600 15px Inter,sans-serif}.ops button.on{background:#FF5118;border-color:#FF5118;color:#000}
+.ext{display:flex;justify-content:space-between;color:#A3A3A3;font-size:12px;margin-top:6px}
+.pq select,.pq textarea{display:block;width:100%;margin-top:10px;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid #333;background:#000;color:#fff;font:500 16px Inter,sans-serif}.pq textarea{min-height:90px;resize:vertical}.pq select:focus,.pq textarea:focus{outline:2px solid #FF5118;border-color:#FF5118}
 </style>
 </head>
 <body>
@@ -75,7 +80,7 @@ nav[hidden],nav [hidden]{display:none}
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbw1s8MEoN5xrJBhD8Jd8whuZzdaWz3unTK1Wz2dsnrUR4iYzPw2yvH9bG-Cb1nOZqUlqw/exec';
 const qs = new URLSearchParams(location.search);
-let T = qs.get('t') || '';
+let T = qs.get('t') || '', abrirChk = qs.get('c') === '1';
 try { if (T) localStorage.setItem('inmov_t', T); else T = localStorage.getItem('inmov_t') || ''; } catch (e) {}
 
 /* Manifest con el enlace personal, para que al instalar en Android se abra con sus datos */
@@ -108,7 +113,8 @@ function render() {
   ['asistencia', 'pagos'].forEach(v => { $('nav [data-v=' + v + ']').hidden = !!D.propio; });
   $('nav [data-v=alumnos]').hidden = !D.propio;
   if (vista === 'salud' && !D.salud) vista = 'inicio';
-  const cuerpo = vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + subSemana() + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
+  if (vista === 'checkin' && !(D.checkin && D.checkin.abierto && !D.checkin.hecho)) vista = 'inicio';
+  const cuerpo = vista === 'checkin' ? checkin() : vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + subSemana() + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
   a.innerHTML = top + cuerpo;
   $('#refresh').onclick = () => { if (!seguir()) return; abierto = -1; if (vista !== 'alumnos') cargar(true); else if (alu) abrirAlumno(alu.id); else { lista = null; render(); } };
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
@@ -119,12 +125,63 @@ function render() {
   document.querySelectorAll('.hit').forEach(c => c.onclick = () => { ptSel = Number(c.dataset.i); render(); });
   const fm = $('#fSalud'); if (fm) fm.onsubmit = guardarSalud;
   const u = $('#verUltima'); if (u) u.onclick = () => { vista = 'ejercicios'; modo = 'hechas'; diaSel = 0; render(); scrollTo(0, 0); };
+  const ac = $('#abrirChk'); if (ac) ac.onclick = () => { vista = 'checkin'; render(); scrollTo(0, 0); };
+  if (vista === 'checkin') enlazarCheckin();
+}
+
+/* Check-in semanal (sábado y domingo). Mismas preguntas que el Forms; la app ya sabe quién es */
+let chk = {}, avisoChk = '';
+const CHK_P = [
+  ['energia', 'Energía general esta semana', 'esc', 'Muy baja', 'Muy alta'],
+  ['sueno', 'Calidad del sueño', 'esc', 'Muy mala', 'Muy buena'],
+  ['horas', 'Horas de sueño promedio', ['Menos de 5', '5 a 6', '6 a 7', '7 a 8', 'Más de 8']],
+  ['estres', 'Estrés', 'esc', 'Muy bajo', 'Muy alto'],
+  ['fatiga', 'Fatiga o agujetas', 'esc', 'Nada', 'Mucha'],
+  ['dolor', 'Dolor o molestia', ['No', 'Sí, leve', 'Sí, me limita']],
+  ['dias', 'Días de actividad física fuera de INMOV', ['0', '1', '2', '3', '4', '5', '6', '7']],
+  ['plan', 'Plan en casa u online completado', ['0%', '25%', '50%', '75%', '100%', 'No tengo plan en casa']]];
+function checkin() {
+  const ops = (q, L) => '<div class="ops">' + L.map(v => '<button type="button" data-q="' + q + '" data-v="' + esc(v) + '" class="' + (String(chk[q]) === v ? 'on' : '') + '" aria-pressed="' + (String(chk[q]) === v) + '">' + esc(v) + '</button>').join('') + '</div>';
+  let h = '<button id="chkVolver" class="back">← Inicio</button><h1>Check-in de la semana</h1><p class="muted" style="margin:6px 0 0;line-height:1.4">Piensa en esta última semana. Es menos de un minuto.</p><form id="fChk" novalidate>';
+  CHK_P.forEach(p => {
+    h += '<div class="pq"><b>' + esc(p[1]) + '</b>' + (p[2] === 'esc' ? ops(p[0], ['1', '2', '3', '4', '5']) + '<div class="ext"><span>' + esc(p[3]) + '</span><span>' + esc(p[4]) + '</span></div>' : ops(p[0], p[2])) + '</div>';
+    if (p[0] === 'dolor' && chk.dolor && chk.dolor !== 'No') h += '<div class="pq"><b>Zona de la molestia</b><select name="zona" aria-label="Zona de la molestia"><option value="">Elige una</option>' +
+      (D.checkin.zonas || []).map(z => '<option' + (chk.zona === z ? ' selected' : '') + '>' + esc(z) + '</option>').join('') + '</select></div>';
+  });
+  return h + '<div class="pq"><b>Comentario</b><small>Opcional. Algo que quieras contarle a Nicolás.</small><textarea name="comentario" maxlength="500">' + esc(chk.comentario || '') + '</textarea></div>' +
+    '<button class="gua" type="submit">Enviar</button><div id="mChk" role="status" style="font-size:14px;margin-top:10px;min-height:20px">' + esc(avisoChk) + '</div></form>';
+}
+function enlazarCheckin() {
+  const f = $('#fChk'), m = $('#mChk');
+  $('#chkVolver').onclick = () => { vista = 'inicio'; render(); scrollTo(0, 0); };
+  const guarda = () => { const z = f.querySelector('[name=zona]'); if (z) chk.zona = z.value; chk.comentario = f.comentario.value; };
+  f.onclick = ev => { const b = ev.target.closest('[data-q]'); if (!b) return; guarda(); chk[b.dataset.q] = b.dataset.v; const y = scrollY; avisoChk = ''; render(); scrollTo(0, y); };
+  f.onsubmit = async ev => {
+    ev.preventDefault(); guarda();
+    const falta = CHK_P.find(p => chk[p[0]] == null);
+    if (falta) { m.textContent = 'Falta responder: ' + falta[1].toLowerCase() + '.'; return; }
+    if (chk.dolor !== 'No' && !chk.zona) { m.textContent = 'Falta elegir la zona de la molestia.'; return; }
+    const b = f.querySelector('.gua'); b.disabled = true; m.textContent = 'Enviando…';
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumnoCheckin', t: T, d: pase(), r: Object.assign({}, chk, { dias: Number(chk.dias) }) }) });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error);
+      D.checkin.hecho = true; chk = {}; vista = 'inicio'; render(); scrollTo(0, 0);
+    } catch (e) {
+      if (/Falta la clave/.test(e.message)) return cargar(true);
+      if (/ya respondiste/.test(e.message)) { D.checkin.hecho = true; vista = 'inicio'; return render(); }
+      b.disabled = false; m.textContent = /^Revisa: /.test(e.message) ? e.message.replace(/^Revisa: (.)/, (x, c) => c.toUpperCase()) + '.' : 'No se pudo enviar. Revisa tu internet y toca Enviar de nuevo.';
+    }
+  };
 }
 
 function inicio() {
   const p = D.plan;
   let h = '';
   h += '<h1>Hola, ' + esc(D.nombre) + '</h1>';
+  const c = D.checkin;
+  if (c && c.abierto) h += c.hecho
+    ? '<div class="card"><div class="cap">Check-in de la semana</div><div style="font-size:17px;font-weight:600;margin-top:6px;color:#FF5118">Listo ✓</div><div class="muted" style="font-size:14px;margin-top:4px">Gracias. Nicolás lo revisa antes de tu próxima semana.</div></div>'
+    : '<button id="abrirChk" class="card chk"><div class="cap" style="color:#FF5118">Check-in de la semana</div><div style="font-size:17px;font-weight:600;margin-top:6px">¿Cómo estuvo tu semana?</div><div style="font-size:15px;color:#FF5118;margin-top:6px">Responder, menos de un minuto →</div></button>';
   if (p && p.total) {
     const pct = Math.min(100, Math.round(p.usadas / p.total * 100));
     h += '<div class="card"><div class="cap">Tu plan</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:12px"><span class="big">' + p.restantes +
@@ -439,7 +496,10 @@ async function cargar(fresco) {
     if (!j.ok && D) { if (rb) rb.classList.remove('spin'); return; }
     if (!j.ok) return error(/Enlace/.test(j.error) ? 'Este enlace ya no funciona. Pídele uno nuevo a Nicolás.' : 'No se pudo cargar. Intenta de nuevo en un rato.');
     if (j.data.clave) return pantallaClave(j.data.clave === 'crear');
-    D = j.data; $('#nav').hidden = false; render();
+    D = j.data; $('#nav').hidden = false;
+    /* Desde el correo del check-in (?c=1): abre el check-in, una sola vez */
+    if (abrirChk && D.checkin && D.checkin.abierto && !D.checkin.hecho) vista = 'checkin';
+    abrirChk = false; render();
   } catch (e) { if (D) { const x = $('#refresh'); if (x) x.classList.remove('spin'); } else error('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
 }
 cargar();
