@@ -235,12 +235,13 @@ function semana(S, quien) {
 /* "48k 10r" → [48, 10]. Si no calza ("10k y b roja 10r"), se edita como texto */
 const partir = t => { t = String(t).trim(); if (!t) return ['', '']; const m = t.match(/^(\d+(?:[.,]\d+)?)\s*k(?:\s*(\d+)\s*r)?$/i); if (m) return [m[1].replace('.', ','), m[2] || '']; const r = t.match(/^(\d+)\s*r$/i); return r ? ['', r[1]] : null; };
 const junto = t => String(t).replace(/\s/g, '').replace('.', ',').toLowerCase();
-function filaSet(i, t, texto) {
-  const p = texto ? null : partir(t), n = i + 1;
-  return '<div class="ser"><span class="muted" style="font-size:14px">' + n + '</span>' +
+/* wu: la primera fila es el warm up (opcional) y las series se numeran desde la siguiente */
+function filaSet(i, t, texto, wu) {
+  const p = texto ? null : partir(t), n = wu ? i || 'de warm up' : i + 1;
+  return '<div class="ser"><span class="muted" style="font-size:14px' + (wu ? ';width:24px' : '') + '">' + (wu && !i ? 'WU' : n) + '</span>' +
     (p ? '<input class="kg" inputmode="decimal" autocomplete="off" aria-label="Kilos, serie ' + n + '" value="' + esc(p[0]) + '"><i>kg</i><input class="rp" inputmode="numeric" autocomplete="off" aria-label="Reps, serie ' + n + '" value="' + esc(p[1]) + '"><i>reps</i>'
       : '<input class="tx" autocomplete="off" aria-label="Serie ' + n + '" value="' + esc(t) + '">') +
-    (i ? '<button type="button" class="mini" data-c="' + i + '" aria-label="Copiar la serie anterior">=</button>' : '<button type="button" class="mini" data-c="0" aria-label="Cambiar entre números y texto">Abc</button>') + '</div>';
+    (!i ? '<button type="button" class="mini" data-c="0" aria-label="Cambiar entre números y texto">Abc</button>' : wu && i === 1 ? '<span style="width:48px;flex-shrink:0"></span>' : '<button type="button" class="mini" data-c="' + i + '" aria-label="Copiar la serie anterior">=</button>') + '</div>';
 }
 const leerFila = d => { const x = d.querySelector('.tx'); if (x) return x.value.trim(); const k = d.querySelector('.kg').value.trim().replace('.', ','), r = d.querySelector('.rp').value.trim(); return (k ? k + 'k' : '') + (k && r ? ' ' : '') + (r ? r + 'r' : ''); };
 const leerSets = (f, e) => [...f.querySelectorAll('.ser')].map((d, i) => { const t = leerFila(d); return junto(t) === junto(e.sets[i]) ? e.sets[i] : t; });
@@ -248,7 +249,7 @@ const leerSets = (f, e) => [...f.querySelectorAll('.ser')].map((d, i) => { const
 function editor(e) {
   if (!K) return pideClave();
   return '<form id="fSets" novalidate>' + [e.tec, e.nota].filter(String).map(t => '<p class="muted" style="font-size:13px;line-height:1.4;margin:10px 0 0">' + esc(t) + '</p>').join('') +
-    '<div style="margin-top:12px">' + e.sets.map((t, i) => filaSet(i, t)).join('') + '</div><button class="gua" type="submit">Guardar</button><div id="mSets" role="status" style="font-size:14px;margin-top:8px;min-height:20px"></div></form>';
+    '<div style="margin-top:12px">' + e.sets.map((t, i) => filaSet(i, t, false, e.wu)).join('') + '</div><button class="gua" type="submit">Guardar</button><div id="mSets" role="status" style="font-size:14px;margin-top:8px;min-height:20px"></div></form>';
 }
 const pideClave = () => '<form id="fClave" novalidate><label class="cam" style="display:block;margin-top:14px">Clave de tu app INMOV (una sola vez)<input name="k" type="password" autocomplete="off"></label><button class="gua" type="submit">Entrar</button><div id="mClave" role="status" style="font-size:14px;margin-top:8px;min-height:20px"></div></form>';
 
@@ -317,9 +318,9 @@ function enlazarSemana() {
   const fs = $('#fSets'); if (!fs) return;
   fs.onclick = ev => {
     const b = ev.target.closest('.mini'); if (!b) return;
-    const i = Number(b.dataset.c), F = [...fs.querySelectorAll('.ser')];
-    if (i) F[i].outerHTML = filaSet(i, leerFila(F[i - 1]));
-    else { const aTexto = F.some(d => !d.querySelector('.tx')); F.forEach((d, j) => { d.outerHTML = filaSet(j, leerFila(d), aTexto); }); }
+    const i = Number(b.dataset.c), F = [...fs.querySelectorAll('.ser')], wu = sesAbierta().ej[abierto].wu;
+    if (i) F[i].outerHTML = filaSet(i, leerFila(F[i - 1]), false, wu);
+    else { const aTexto = F.some(d => !d.querySelector('.tx')); F.forEach((d, j) => { d.outerHTML = filaSet(j, leerFila(d), aTexto, wu); }); }
   };
   fs.onsubmit = async ev => {
     ev.preventDefault();
