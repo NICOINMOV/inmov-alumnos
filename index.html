@@ -114,12 +114,16 @@ function render() {
   $('nav [data-v=alumnos]').hidden = !D.propio;
   if (vista === 'salud' && !D.salud) vista = 'inicio';
   if (vista === 'checkin' && !(D.checkin && D.checkin.abierto && !D.checkin.hecho)) vista = 'inicio';
-  const cuerpo = vista === 'checkin' ? checkin() : vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + subSemana() + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
+  const cuerpo = vista === 'checkin' ? checkin() : vista === 'inicio' ? inicio() : vista === 'ejercicios' ? (exSel ? progreso() : modo === 'semana' ? '<h1>Tu semana</h1>' + subSemana() + pestanas() + semana(D.sem || [], D.propio ? 'NICOLAS' : '') : modo === 'ant' ? anteriores() : ejercicios()) : vista === 'alumnos' ? alumnos() : vista === 'salud' ? salud() : vista === 'asistencia' ? asistencia() : pagos();
   a.innerHTML = top + cuerpo;
   $('#refresh').onclick = () => { if (!seguir()) return; abierto = -1; if (vista !== 'alumnos') cargar(true); else if (alu) abrirAlumno(alu.id); else { lista = null; render(); } };
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
   enlazarSemana();
   document.querySelectorAll('.chip[data-i]').forEach(c => c.onclick = () => { diaSel = Number(c.dataset.i); render(); });
+  document.querySelectorAll('.chip[data-ai]').forEach(c => c.onclick = () => { antDia = Number(c.dataset.ai); render(); });
+  document.querySelectorAll('[data-ma]').forEach(b => b.onclick = () => { antSel = Number(b.dataset.ma); antDia = 0; if (!antData[antSel]) cargarAnt(antSel); render(); scrollTo(0, 0); });
+  const va = $('#volverAnt'); if (va) va.onclick = () => { antSel = null; render(); scrollTo(0, 0); };
+  const ra = $('#reintentarAnt'); if (ra) ra.onclick = () => { delete antData[antSel]; cargarAnt(antSel); render(); };
   document.querySelectorAll('.exb').forEach(b => b.onclick = () => { exSel = b.dataset.n; ptSel = null; render(); scrollTo(0, 0); });
   const bk = $('#volver'); if (bk) bk.onclick = () => { exSel = null; ptSel = null; render(); scrollTo(0, 0); };
   document.querySelectorAll('.hit').forEach(c => c.onclick = () => { ptSel = Number(c.dataset.i); render(); });
@@ -209,7 +213,7 @@ const estadoSes = x => { const n = x.ej.filter(e => e.hecho).length, t = x.ej.le
   const [c, w] = x.hecha ? ['#FF5118', D.propio && n < t ? n + ' de ' + t : 'Hecha'] : D.propio && n ? ['#fff', n + ' de ' + t] : x.x ? ['#A3A3A3', 'Sin sesión'] : x.hoy ? ['#fff', 'Hoy'] : ['#A3A3A3', 'Pendiente'];
   return '<span style="flex-shrink:0;font-size:13px;font-weight:600;color:' + c + '">' + w + '</span>'; };
 
-const pestanas = () => '<div class="seg2">' + [['semana', 'Esta semana'], ['hechas', 'Hechas']].map(m => '<button data-m="' + m[0] + '" class="' + (modo === m[0] ? 'on' : '') + '">' + m[1] + '</button>').join('') + '</div>';
+const pestanas = () => '<div class="seg2">' + [['semana', 'Esta semana'], ['hechas', 'Hechas']].concat(!D.propio && (D.mesosAnt || []).length ? [['ant', 'Anteriores']] : []).map(m => '<button data-m="' + m[0] + '" class="' + (modo === m[0] ? 'on' : '') + '">' + m[1] + '</button>').join('') + '</div>';
 
 /* La semana: las sesiones y sus ejercicios. "quien" (solo Nicolás) permite anotar */
 function semana(S, quien) {
@@ -342,8 +346,42 @@ function ejercicios() {
   let h = '<h1>Tus ejercicios</h1>' + pestanas();
   if (!S.length) return h + '<p class="muted">Todavía no hay sesiones hechas en este meso. Aparecerán después de tu próxima clase.</p>';
   if (diaSel >= S.length) diaSel = 0;
-  h += '<div class="chips">' + S.map((s, i) => '<button class="chip' + (i === diaSel ? ' on' : '') + '" data-i="' + i + '">' + esc(s.corta) + '</button>').join('') + '</div>';
-  const s = S[diaSel];
+  return h + listaSesiones(S, diaSel, 'i');
+}
+
+/* Mesos anteriores: la lista, y al tocar uno sus sesiones (se piden en ese momento) */
+let antSel = null, antDia = 0;
+const antData = {};
+async function cargarAnt(n) {
+  antData[n] = { cargando: true };
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'alumnoMesoAnt', t: T, d: pase(), n: n }) }), j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Error');
+    antData[n] = { S: j.data || [] };
+  } catch (e) { antData[n] = { error: true }; }
+  if (vista === 'ejercicios' && modo === 'ant' && antSel === n && !exSel) render();
+}
+function anteriores() {
+  const M = D.mesosAnt || [];
+  if (antSel == null) {
+    let h = '<h1>Tus ejercicios</h1>' + pestanas();
+    if (!M.length) return h + '<p class="muted">Todavía no tienes mesos anteriores.</p>';
+    return h + M.map(m => '<button class="card row" data-ma="' + m.n + '" style="width:100%;text-align:left"><div><div style="font-size:17px;font-weight:600">' + esc(m.nombre) + '</div><div class="muted" style="font-size:13px;margin-top:3px">' + esc(m.desde) + ' al ' + esc(m.hasta) + ' · ' + m.sesiones + ' sesiones</div></div><div style="color:#FF5118;font-size:15px">Ver →</div></button>').join('');
+  }
+  const m = M.find(x => x.n === antSel) || { nombre: 'Meso ' + antSel }, st = antData[antSel] || {};
+  let h = '<button id="volverAnt" class="back">← Mesos anteriores</button><h1 style="font-size:24px">' + esc(m.nombre) + '</h1>';
+  if (st.cargando) return h + '<p class="muted">Cargando tus sesiones…</p>';
+  if (st.error) return h + '<p class="muted">No se pudo cargar. Revisa tu internet.</p><button id="reintentarAnt" class="back">Intentar de nuevo</button>';
+  const S = st.S || [];
+  if (!S.length) return h + '<p class="muted">Este meso no tiene sesiones para mostrar.</p>';
+  if (antDia >= S.length) antDia = 0;
+  return h + listaSesiones(S, antDia, 'ai');
+}
+
+/* Chips de fechas + ejercicios de la sesión elegida (meso en curso y mesos anteriores) */
+function listaSesiones(S, sel, attr) {
+  let h = '<div class="chips">' + S.map((s, i) => '<button class="chip' + (i === sel ? ' on' : '') + '" data-' + attr + '="' + i + '">' + esc(s.corta) + '</button>').join('') + '</div>';
+  const s = S[sel];
   h += '<div class="row" style="margin:10px 0 2px"><span style="font-size:17px;font-weight:600">' + esc(s.fecha) + '</span><span class="muted" style="font-size:13px">' + s.ejercicios.length + ' ejercicios</span></div>';
   h += s.ejercicios.map(e => { const pr = !!(D.progreso || {})[e.nombre], tg = pr ? 'button' : 'div'; return '<' + tg + ' class="ex row' + (pr ? ' exb" data-n="' + esc(e.nombre) : '') + '"><div style="min-width:0"><div style="font-size:15px;font-weight:600">' + esc(e.nombre) + '</div><div class="muted" style="font-size:13px;margin-top:3px">' + esc(e.series) +
     '</div></div><div style="text-align:right;flex-shrink:0"><div style="font-size:15px;font-weight:700">' + esc(e.mejor) + '</div>' + (e.subio ? '<span class="tag">Subiste</span>' : '') + (pr ? '<div style="font-size:12px;color:#A3A3A3;margin-top:3px">Ver progreso →</div>' : '') + '</div></' + tg + '>'; }).join('');
@@ -458,7 +496,7 @@ function error(msg) {
   $('#app').innerHTML = '<div class="center"><div style="display:flex;justify-content:center">' + LOGO + '</div><p class="muted" style="padding:0 20px">' + esc(msg) + '</p></div>';
 }
 
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (!seguir()) return; vista = b.dataset.v; exSel = null; ptSel = null; modo = 'semana'; semSel = null; abierto = -1; alu = null; render(); scrollTo(0, 0); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (!seguir()) return; vista = b.dataset.v; exSel = null; ptSel = null; modo = 'semana'; antSel = null; semSel = null; abierto = -1; alu = null; render(); scrollTo(0, 0); });
 
 /* Clave de 4 números del alumno. Se revisa en el servidor; este teléfono guarda solo un pase */
 const pase = () => { try { return localStorage.getItem('inmov_d_' + T) || ''; } catch (e) { return pasePagina; } };
